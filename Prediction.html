@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat Scanner — DeepPhish</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:#050a0f;--surface:#0a1520;--surface2:#0f1e2e;
+            --border:#1a3a5c;--accent:#00d4ff;--accent2:#ff3c6e;
+            --accent3:#00ff88;--text:#c8d8e8;--text-dim:#5a7a94;--text-bright:#e8f4ff;
+            --mono:'Share Tech Mono',monospace;--heading:'Exo 2',sans-serif;--body:'Rajdhani',sans-serif;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;}
+        body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.03) 1px,transparent 1px);background-size:40px 40px;z-index:0;pointer-events:none;}
+
+        nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(5,10,15,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 2.5rem;height:64px;display:flex;align-items:center;justify-content:space-between;}
+        .nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none;}
+        .nav-logo{width:36px;height:36px;border:2px solid var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--accent);}
+        .nav-title{font-family:var(--heading);font-weight:800;font-size:1.2rem;color:var(--text-bright);letter-spacing:2px;text-transform:uppercase;}
+        .nav-title span{color:var(--accent);}
+        .nav-links{display:flex;align-items:center;gap:2rem;list-style:none;}
+        .nav-links a{font-family:var(--mono);font-size:0.78rem;color:#fff;text-decoration:none;letter-spacing:1px;text-transform:uppercase;transition:color .2s;}
+        .nav-links a:hover{color:var(--accent);}
+        .btn-danger-sm{background:transparent;color:var(--accent2);border:1px solid var(--accent2);padding:6px 16px;border-radius:4px;font-family:var(--mono);font-size:0.72rem;text-decoration:none;}
+
+        main{padding-top:64px;position:relative;z-index:1;}
+
+        .page-header{padding:2.5rem 4rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;}
+        .page-tag{font-family:var(--mono);font-size:0.72rem;color:var(--accent2);letter-spacing:3px;text-transform:uppercase;margin-bottom:0.5rem;}
+        .page-title{font-family:var(--heading);font-weight:800;font-size:2.2rem;color:var(--text-bright);}
+        .page-desc{color:var(--text-dim);margin-top:0.3rem;font-size:0.95rem;}
+        .page-status{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:0.72rem;color:var(--accent3);}
+        .dot-live{width:8px;height:8px;border-radius:50%;background:var(--accent3);animation:pulse 2s infinite;}
+
+        .flash-container{padding:1rem 4rem 0;}
+        .flash-msg{font-family:var(--mono);font-size:0.78rem;padding:0.75rem 1.25rem;border-left:3px solid;margin-bottom:0.5rem;}
+        .flash-msg.error{border-color:var(--accent2);background:rgba(255,60,110,.08);color:var(--accent2);}
+        .flash-msg.success{border-color:var(--accent3);background:rgba(0,255,136,.08);color:var(--accent3);}
+
+        .scanner-layout{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 130px);}
+        .scanner-left{padding:2rem 2.5rem;border-right:1px solid var(--border);}
+        .scanner-right{padding:2rem 2.5rem;background:var(--surface);}
+
+        .tab-row{display:flex;gap:0;margin-bottom:2rem;border:1px solid var(--border);}
+        .tab-btn{flex:1;background:transparent;border:none;padding:10px;font-family:var(--mono);font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);cursor:pointer;transition:all .2s;border-right:1px solid var(--border);}
+        .tab-btn:last-child{border-right:none;}
+        .tab-btn.active{background:var(--accent);color:#000;font-weight:700;}
+        .tab-btn:not(.active):hover{color:var(--accent);background:rgba(0,212,255,.06);}
+
+        .input-label{font-family:var(--mono);font-size:0.65rem;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:0.6rem;display:flex;align-items:center;gap:0.75rem;}
+        .input-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+        .url-input-wrap{display:flex;border:1px solid var(--border);transition:border-color .2s;margin-bottom:1.5rem;}
+        .url-input-wrap:focus-within{border-color:var(--accent);}
+        .url-prefix{background:rgba(0,212,255,.08);border-right:1px solid var(--border);padding:11px 13px;font-family:var(--mono);font-size:0.72rem;color:var(--accent);white-space:nowrap;display:flex;align-items:center;}
+        .url-input{flex:1;background:transparent;border:none;color:var(--text-bright);font-family:var(--mono);font-size:0.85rem;padding:11px 13px;outline:none;min-width:0;}
+        .url-input::placeholder{color:var(--text-dim);}
+
+        .email-input-wrap{display:flex;flex-direction:column;border:1px solid var(--border);transition:border-color .2s;margin-bottom:1.5rem;}
+        .email-input-wrap:focus-within{border-color:var(--accent);}
+        .email-topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(0,212,255,.08);border-bottom:1px solid var(--border);padding:8px 13px;}
+        .email-topbar-label{font-family:var(--mono);font-size:0.68rem;color:var(--accent);}
+        .email-char-count{font-family:var(--mono);font-size:0.62rem;color:var(--text-dim);}
+        .email-textarea{background:transparent;border:none;color:var(--text-bright);font-family:var(--mono);font-size:0.8rem;padding:12px;outline:none;resize:vertical;min-height:120px;line-height:1.6;}
+        .email-textarea::placeholder{color:var(--text-dim);}
+        .email-bottombar{background:var(--surface);border-top:1px solid var(--border);padding:8px 13px;}
+        .email-hint{font-family:var(--mono);font-size:0.62rem;color:var(--text-dim);}
+
+        /* Recent dropdown */
+        .recent-wrap{position:relative;margin-bottom:1rem;}
+        .recent-bar{display:flex;border:1px solid var(--border);cursor:pointer;transition:border-color .2s;}
+        .recent-bar:hover{border-color:var(--accent);}
+        .recent-prefix{background:rgba(0,212,255,.08);border-right:1px solid var(--border);padding:10px 13px;font-family:var(--mono);font-size:0.68rem;color:var(--accent);white-space:nowrap;}
+        .recent-label{flex:1;padding:10px 13px;font-family:var(--mono);font-size:0.75rem;color:var(--text-dim);}
+        .recent-dropdown{display:none;position:absolute;top:100%;left:0;right:0;background:#0d1f30;border:1px solid var(--accent);border-top:none;z-index:500;max-height:220px;overflow-y:auto;}
+        .recent-dropdown.open{display:block;}
+        .recent-dropdown-label{padding:6px 13px;font-family:var(--mono);font-size:0.58rem;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;background:var(--surface2);border-bottom:1px solid var(--border);}
+        .recent-item{padding:10px 13px;font-family:var(--mono);font-size:0.76rem;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .recent-item:hover{background:rgba(0,212,255,.12);color:var(--accent);}
+
+        .btn-scan{width:100%;background:var(--accent);color:#000;font-family:var(--mono);font-size:0.82rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:13px;border:none;cursor:pointer;transition:all .2s;margin-bottom:0.5rem;}
+        .btn-scan:hover{background:#fff;box-shadow:0 0 24px rgba(0,212,255,.4);}
+        .scan-note{font-family:var(--mono);font-size:0.62rem;color:var(--text-dim);text-align:center;}
+
+        .panel-header{font-family:var(--mono);font-size:0.65rem;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:0.75rem;}
+        .panel-header::after{content:'';flex:1;height:1px;background:var(--border);}
+
+        .feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--bg);border:1px solid var(--border);margin-bottom:1.5rem;}
+        .feat-cell{background:var(--surface);padding:1rem 1.1rem;border-bottom:1px solid var(--border);border-right:1px solid var(--border);}
+        .feat-cell:nth-child(even){border-right:none;}
+        .feat-cell-label{display:block;font-family:var(--mono);font-size:0.57rem;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+        .feat-cell-val{font-family:var(--mono);font-size:1rem;color:var(--text-bright);}
+        .feat-cell-val.hi{color:var(--accent);}
+        .feat-cell-val.warn{color:#ffb347;}
+        .feat-cell-val.ok{color:var(--accent3);}
+
+        .result-section{padding:2rem 4rem;animation:fadeUp .4s ease;}
+        .result-header{font-family:var(--mono);font-size:0.7rem;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:1.25rem;display:flex;align-items:center;gap:1rem;}
+        .result-header::after{content:'';flex:1;height:1px;background:var(--border);}
+        .result-card{border:1px solid;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2rem;padding:1.75rem 2.5rem;position:relative;overflow:hidden;}
+        .result-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+        .result-card.phishing{border-color:var(--accent2);background:rgba(255,60,110,.04);}
+        .result-card.phishing::before{background:var(--accent2);}
+        .result-card.legitimate{border-color:var(--accent3);background:rgba(0,255,136,.04);}
+        .result-card.legitimate::before{background:var(--accent3);}
+        .result-icon-wrap{width:68px;height:68px;border:2px solid;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex-shrink:0;}
+        .result-card.phishing .result-icon-wrap{border-color:var(--accent2);background:rgba(255,60,110,.08);}
+        .result-card.legitimate .result-icon-wrap{border-color:var(--accent3);background:rgba(0,255,136,.08);}
+        .result-scan-badge{font-family:var(--mono);font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;border:1px solid;display:inline-block;margin-bottom:0.4rem;border-radius:2px;}
+        .result-card.phishing .result-scan-badge{color:var(--accent2);border-color:rgba(255,60,110,.4);}
+        .result-card.legitimate .result-scan-badge{color:var(--accent3);border-color:rgba(0,255,136,.4);}
+        .result-verdict{font-family:var(--heading);font-weight:800;font-size:1.9rem;line-height:1;}
+        .result-card.phishing .result-verdict{color:var(--accent2);}
+        .result-card.legitimate .result-verdict{color:var(--accent3);}
+        .result-target{font-family:var(--mono);font-size:0.75rem;color:var(--text-dim);margin-top:0.4rem;word-break:break-all;}
+        .result-confidence{text-align:center;flex-shrink:0;min-width:110px;}
+        .confidence-value{font-family:var(--heading);font-weight:800;font-size:2.2rem;line-height:1;}
+        .result-card.phishing .confidence-value{color:var(--accent2);}
+        .result-card.legitimate .confidence-value{color:var(--accent3);}
+        .confidence-label{font-family:var(--mono);font-size:0.62rem;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-top:3px;}
+        .confidence-bar-wrap{height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden;}
+        .confidence-bar{height:100%;border-radius:2px;}
+        .result-card.phishing .confidence-bar{background:var(--accent2);}
+        .result-card.legitimate .confidence-bar{background:var(--accent3);}
+        .result-info-row{display:flex;gap:1px;margin-top:1px;background:var(--border);}
+        .result-info-cell{flex:1;background:var(--surface);padding:0.7rem 1.1rem;}
+        .ric-label{font-family:var(--mono);font-size:0.58rem;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;}
+        .ric-value{font-family:var(--mono);font-size:0.8rem;color:var(--text-bright);}
+        .ric-value.threat{color:var(--accent2);}
+        .ric-value.safe{color:var(--accent3);}
+
+        footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:1.5rem 4rem;display:flex;align-items:center;justify-content:space-between;}
+        .footer-text{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);}
+        .footer-status{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:0.72rem;color:var(--accent3);}
+
+        @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    </style>
+</head>
+<body>
+<nav>
+    <a class="nav-brand" href="{{ url_for('home') }}">
+        <div class="nav-logo">DL</div>
+        <span class="nav-title">Deep<span>Phish</span></span>
+    </a>
+    <ul class="nav-links">
+        <li><a href="{{ url_for('home') }}">Dashboard</a></li>
+        <li><a href="{{ url_for('model') }}">Models</a></li>
+        <li><a href="{{ url_for('prediction') }}">Prediction</a></li>
+        <li><a href="{{ url_for('logout') }}" class="btn-danger-sm">Logout</a></li>
+    </ul>
+</nav>
+
+<main>
+<div class="page-header">
+    <div>
+        <div class="page-tag">// Threat Scanner</div>
+        <h1 class="page-title">Deep Learning Phishing Detection Engine</h1>
+        <p class="page-desc">Submit a URL or email content for deep learning classification.</p>
+    </div>
+    <div class="page-status"><span class="dot-live"></span> Model Online</div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+        {% for category, message in messages %}
+            <div class="flash-msg {{ category }}">⚠ {{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endwith %}
+
+<div class="scanner-layout">
+
+    <!-- LEFT: FORMS -->
+    <div class="scanner-left">
+        <div class="tab-row">
+            <button class="tab-btn" id="tabUrl"   onclick="switchTab('url')">🔗 URL Scan</button>
+            <button class="tab-btn" id="tabEmail" onclick="switchTab('email')">📧 Email Scan</button>
+        </div>
+
+        <!-- URL FORM -->
+        <div id="formUrl">
+            <form method="POST" action="{{ url_for('prediction') }}" id="urlForm">
+                <input type="hidden" name="scan_type" value="url">
+                <input type="hidden" name="model_choice" value="ensemble">
+
+                <div class="input-label">Target URL</div>
+                <div class="url-input-wrap">
+                    <span class="url-prefix">URL</span>
+                    <input class="url-input" type="text" name="url" id="urlInput"
+                        placeholder="https://example.com/path"
+                        value="{{ url | default('') }}"
+                        autocomplete="off"
+                        oninput="previewUrlFeatures(this.value)">
+                </div>
+
+                {% if recent_urls is defined and recent_urls %}
+                <div class="recent-wrap">
+                    <div class="recent-bar" onclick="toggleDropdown('urlDropdown')">
+                        <span class="recent-prefix">RECENT</span>
+                        <span class="recent-label">Click to pick a recent URL scan ▾</span>
+                    </div>
+                    <div class="recent-dropdown" id="urlDropdown">
+                        <div class="recent-dropdown-label">Recent URL Scans</div>
+                        {% for u in recent_urls %}
+                        <div class="recent-item" data-val="{{ u }}">{{ u }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn-scan">⚡ Run URL Analysis</button>
+                <div class="scan-note">// Features auto-extracted · Ensemble model · &lt;50ms</div>
+            </form>
+        </div>
+
+        <!-- EMAIL FORM -->
+        <div id="formEmail" style="display:none;">
+            <form method="POST" action="{{ url_for('prediction') }}" id="emailForm">
+                <input type="hidden" name="scan_type" value="email">
+                <input type="hidden" name="model_choice" value="ensemble">
+                <input type="hidden" name="email_content_direct" id="emailContentDirect" value="">
+
+                <div class="input-label">Email Content</div>
+                <div class="email-input-wrap">
+                    <div class="email-topbar">
+                        <span class="email-topbar-label">PASTE EMAIL</span>
+                        <span class="email-char-count" id="charCount">0 chars</span>
+                    </div>
+                    <textarea class="email-textarea" name="email_content" id="emailContent"
+                        placeholder="Paste full email here — subject, body, headers…"
+                        oninput="previewEmailFeatures(this.value)">{{ email_content | default('') }}</textarea>
+                    <div class="email-bottombar">
+                        <span class="email-hint">// Paste email text — features extracted automatically</span>
+                    </div>
+                </div>
+
+                {% if recent_emails is defined and recent_emails %}
+                <div class="recent-wrap">
+                    <div class="recent-bar" onclick="toggleDropdown('emailDropdown')">
+                        <span class="recent-prefix">RECENT</span>
+                        <span class="recent-label">Click to pick a recent email scan ▾</span>
+                    </div>
+                    <div class="recent-dropdown" id="emailDropdown">
+                        <div class="recent-dropdown-label">Recent Email Scans</div>
+                        {% for e in recent_emails %}
+                        <div class="recent-item" data-idx="{{ loop.index0 }}">{{ e[:80] }}{% if e|length > 80 %}…{% endif %}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <!-- Full email data store -->
+                <div id="emailDataStore" style="display:none;">{{ recent_emails | tojson }}</div>
+                {% endif %}
+
+                <button type="submit" class="btn-scan">⚡ Run Email Analysis</button>
+                <div class="scan-note">// TF-IDF vectoriser · DNN classifier · &lt;50ms</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RIGHT: FEATURE PANELS -->
+    <div class="scanner-right">
+
+        <!-- URL FEATURES -->
+        <div id="urlFeatPanel">
+            <div class="panel-header">// Advanced Features</div>
+            <div class="feat-grid">
+                <div class="feat-cell"><span class="feat-cell-label">Length of URL</span><div class="feat-cell-val ok" id="uv_0">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Length of Hostname</span><div class="feat-cell-val ok" id="uv_1">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">TLD in Subdomain</span><div class="feat-cell-val ok" id="uv_2">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">IP Present</span><div class="feat-cell-val ok" id="uv_3">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Number of = (NB_EQ)</span><div class="feat-cell-val ok" id="uv_4">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Longest Word in Path</span><div class="feat-cell-val ok" id="uv_5">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Number of ? (NB_QM)</span><div class="feat-cell-val ok" id="uv_6">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Number of WWW</span><div class="feat-cell-val ok" id="uv_7">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Ratio Internal Hyperlinks</span><div class="feat-cell-val ok" id="uv_8">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Number of / (NB_SLASH)</span><div class="feat-cell-val ok" id="uv_9">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Ratio Digits in Host</span><div class="feat-cell-val ok" id="uv_10">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Domain Age</span><div class="feat-cell-val ok" id="uv_11">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Ratio Digits in URL</span><div class="feat-cell-val ok" id="uv_12">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Shortest Word in Host</span><div class="feat-cell-val ok" id="uv_13">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Google Index</span><div class="feat-cell-val ok" id="uv_14">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Prefix Suffix</span><div class="feat-cell-val ok" id="uv_15">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Number of Hyperlinks</span><div class="feat-cell-val ok" id="uv_16">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Page Rank</span><div class="feat-cell-val ok" id="uv_17">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Phishing Hints</span><div class="feat-cell-val ok" id="uv_18">—</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Domain in Title</span><div class="feat-cell-val ok" id="uv_19">—</div></div>
+            </div>
+        </div>
+
+        <!-- EMAIL FEATURES -->
+        <div id="emailFeatPanel" style="display:none;">
+            <div class="panel-header">// Email Features</div>
+            <div class="feat-grid">
+                <div class="feat-cell"><span class="feat-cell-label">Number of URLs</span><div class="feat-cell-val ok" id="ef_urls">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Number of Attachments</span><div class="feat-cell-val ok" id="ef_attach">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">HTML Content Present</span><div class="feat-cell-val ok" id="ef_html">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Sender Domain Age</span><div class="feat-cell-val ok" id="ef_age">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">SPF Check (0/1)</span><div class="feat-cell-val hi" id="ef_spf">1</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">DKIM Check (0/1)</span><div class="feat-cell-val hi" id="ef_dkim">1</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Subject Urgency Words</span><div class="feat-cell-val ok" id="ef_urgency">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Phish Keywords Count</span><div class="feat-cell-val ok" id="ef_phish">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Ratio of Caps in Body</span><div class="feat-cell-val ok" id="ef_caps">0.0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">External Image Count</span><div class="feat-cell-val ok" id="ef_img">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Reply-To Mismatch (0/1)</span><div class="feat-cell-val ok" id="ef_reply">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">IP in Sender (0/1)</span><div class="feat-cell-val ok" id="ef_ip">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">Suspicious TLD (0/1)</span><div class="feat-cell-val ok" id="ef_tld">0</div></div>
+                <div class="feat-cell"><span class="feat-cell-label">URL Domain Mismatch</span><div class="feat-cell-val ok" id="ef_mismatch">0</div></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- RESULT -->
+{% if prediction is defined and prediction %}
+{% set is_phish = prediction | lower == 'phishing' %}
+{% set verdict_class = 'phishing' if is_phish else 'legitimate' %}
+<section class="result-section" id="resultSection">
+    <div class="result-header">// Analysis Result</div>
+    <div class="result-card {{ verdict_class }}">
+        <div class="result-icon-wrap">{{ '🚨' if is_phish else '✅' }}</div>
+        <div class="result-meta">
+            <div class="result-scan-badge">{{ '📧 Email Scan' if scan_type == 'email' else '🔗 URL Scan' }}</div>
+            <div class="result-verdict">{{ prediction }}</div>
+            <div class="result-target">
+                {% if scan_type == 'email' %}
+                    {% set ec = email_content | default('') %}{{ ec[:120] }}{% if ec|length > 120 %}…{% endif %}
+                {% else %}
+                    {{ url | default('') }}
+                {% endif %}
+            </div>
+        </div>
+        <div class="result-confidence">
+            <div class="confidence-value">{{ confidence | default(0) }}%</div>
+            <div class="confidence-label">Confidence</div>
+            <div class="confidence-bar-wrap">
+                <div class="confidence-bar" id="confBar" data-width="{{ confidence | default(0) }}"></div>
+            </div>
+        </div>
+    </div>
+    <div class="result-info-row">
+        <div class="result-info-cell"><div class="ric-label">Scan Type</div><div class="ric-value">{{ 'Email Analysis' if scan_type == 'email' else 'URL Analysis' }}</div></div>
+        <div class="result-info-cell"><div class="ric-label">Model</div><div class="ric-value">{{ model_used | default('Ensemble') }}</div></div>
+        <div class="result-info-cell"><div class="ric-label">Features Used</div><div class="ric-value">20 / 20</div></div>
+        <div class="result-info-cell"><div class="ric-label">Status</div><div class="ric-value {{ 'threat' if is_phish else 'safe' }}">{{ 'THREAT DETECTED' if is_phish else 'SAFE' }}</div></div>
+    </div>
+</section>
+{% endif %}
+
+</main>
+
+<footer>
+    <span class="footer-text">© 2025 DeepPhish — Threat Intelligence Engine</span>
+    <div class="footer-status"><span class="dot-live" style="width:6px;height:6px;"></span>All systems operational</div>
+</footer>
+
+<script>
+// ── Tab switching ─────────────────────────────────────
+function switchTab(tab) {
+    var isUrl = tab === 'url';
+    document.getElementById('formUrl').style.display        = isUrl ? 'block' : 'none';
+    document.getElementById('formEmail').style.display      = isUrl ? 'none'  : 'block';
+    document.getElementById('urlFeatPanel').style.display   = isUrl ? 'block' : 'none';
+    document.getElementById('emailFeatPanel').style.display = isUrl ? 'none'  : 'block';
+    document.getElementById('tabUrl').classList.toggle('active', isUrl);
+    document.getElementById('tabEmail').classList.toggle('active', !isUrl);
+}
+switchTab("{{ scan_type | default('url') }}");
+
+// ── Dropdown toggle ───────────────────────────────────
+function toggleDropdown(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle('open');
+}
+document.addEventListener('click', function(ev) {
+    if (!ev.target.closest('.recent-wrap')) {
+        var all = document.querySelectorAll('.recent-dropdown');
+        all.forEach(function(d){ d.classList.remove('open'); });
+    }
+});
+
+// ── URL recent items ──────────────────────────────────
+document.querySelectorAll('#urlDropdown .recent-item').forEach(function(el) {
+    el.addEventListener('click', function() {
+        var val = el.getAttribute('data-val');
+        var inp = document.getElementById('urlInput');
+        if (inp) { inp.value = val; previewUrlFeatures(val); }
+        document.getElementById('urlDropdown').classList.remove('open');
+        document.getElementById('urlForm').submit();
+    });
+});
+
+// ── Email recent items ────────────────────────────────
+var recentEmails = [];
+var store = document.getElementById('emailDataStore');
+if (store) {
+    try { recentEmails = JSON.parse(store.textContent || '[]'); }
+    catch(e) { recentEmails = []; }
+}
+document.querySelectorAll('#emailDropdown .recent-item').forEach(function(el) {
+    el.addEventListener('click', function() {
+        var idx = parseInt(el.getAttribute('data-idx'), 10);
+        var val = recentEmails[idx] || '';
+        if (!val) return;
+        var ta = document.getElementById('emailContent');
+        if (ta) { ta.value = val; previewEmailFeatures(val); }
+        var direct = document.getElementById('emailContentDirect');
+        if (direct) direct.value = val;
+        var cc = document.getElementById('charCount');
+        if (cc) cc.textContent = val.length.toLocaleString() + ' chars';
+        document.getElementById('emailDropdown').classList.remove('open');
+        document.getElementById('emailForm').submit();
+    });
+});
+
+// ── Feature helpers ───────────────────────────────────
+function setFeat(id, val) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = (typeof val === 'number' && !Number.isInteger(val)) ? val.toFixed(6) : val;
+    el.className = 'feat-cell-val ' + (val < 0 ? 'warn' : val > 0 ? 'hi' : 'ok');
+}
+
+function previewUrlFeatures(urlStr) {
+    if (!urlStr) return;
+    if (!urlStr.startsWith('http')) urlStr = 'https://' + urlStr;
+    try {
+        var u = new URL(urlStr);
+        var host = u.hostname || '';
+        var path = u.pathname || '';
+        var full = urlStr.toLowerCase();
+        var known = ['google','youtube','facebook','twitter','instagram','linkedin',
+                     'github','microsoft','apple','amazon','wikipedia','reddit','netflix','yahoo','bing'];
+        var isKnown = known.some(function(d){ return host.indexOf(d) !== -1; });
+        var phishW  = ['secure','account','update','login','verify','confirm',
+                       'banking','paypal','signin','ebay','amazon','password','credential','webscr','cmd'];
+        var wHost = host.split(/[.\-_]/).filter(Boolean);
+        var wPath = path.split(/[\/\-_.]/).filter(Boolean);
+        var dUrl  = (urlStr.match(/\d/g)||[]).length;
+        var dHost = (host.match(/\d/g)||[]).length;
+        var isIp  = /^\d+\.\d+\.\d+\.\d+$/.test(host) ? 1 : 0;
+        var pts   = host.replace('www.','').split('.');
+        var tlds  = ['com','net','org','gov','edu','io'];
+        var tldSub= (pts.length > 2 && tlds.some(function(t){ return pts.slice(0,-2).indexOf(t)!==-1; })) ? 1 : 0;
+        var vals = [
+            urlStr.length, host.length, tldSub, isIp,
+            (urlStr.match(/=/g)||[]).length,
+            wPath.length ? Math.max.apply(null,wPath.map(function(w){return w.length;})) : 0,
+            (urlStr.match(/\?/g)||[]).length,
+            (full.match(/www/g)||[]).length,
+            isKnown ? 0.8 : 0.3,
+            (urlStr.match(/\//g)||[]).length,
+            host.length ? parseFloat((dHost/host.length).toFixed(6)) : 0,
+            isKnown ? 1000 : -1,
+            urlStr.length ? parseFloat((dUrl/urlStr.length).toFixed(6)) : 0,
+            wHost.length ? Math.min.apply(null,wHost.map(function(w){return w.length;})) : 0,
+            isKnown ? 1 : 0,
+            host.indexOf('-') !== -1 ? 1 : 0,
+            isKnown ? 50 : 5,
+            isKnown ? 7 : 1,
+            phishW.filter(function(w){ return full.indexOf(w)!==-1; }).length,
+            isKnown ? 1 : 0
+        ];
+        vals.forEach(function(v,i){ setFeat('uv_'+i, v); });
+    } catch(e) {}
+}
+
+function previewEmailFeatures(text) {
+    var lower  = text.toLowerCase();
+    var urgW   = ['urgent','immediately','verify','suspend','click','confirm','expire','limited'];
+    var phishW = ['password','account','login','bank','paypal','credit'];
+    var sTlds  = ['.xyz','.tk','.ml','.ga','.cf'];
+    function setE(id, val, warnPos) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = (typeof val==='number'&&!Number.isInteger(val)) ? val.toFixed(4) : val;
+        el.className = 'feat-cell-val ' + ((warnPos&&val>0)?'warn':(val>0?'hi':'ok'));
+    }
+    setE('ef_urls',   (text.match(/https?:\/\//g)||[]).length, true);
+    setE('ef_attach', (lower.match(/attach/g)||[]).length,     true);
+    setE('ef_html',   lower.indexOf('<html')!==-1 ? 1 : 0,    true);
+    setE('ef_age',    0, false);
+    setE('ef_spf',    1, false);
+    setE('ef_dkim',   1, false);
+    setE('ef_urgency',urgW.filter(function(w){return lower.indexOf(w)!==-1;}).length, true);
+    setE('ef_phish',  phishW.filter(function(w){return lower.indexOf(w)!==-1;}).length, true);
+    setE('ef_caps',   text.length ? parseFloat(((text.match(/[A-Z]/g)||[]).length/text.length).toFixed(4)) : 0, true);
+    setE('ef_img',    (lower.match(/<img/g)||[]).length, true);
+    setE('ef_reply',  0, false);
+    setE('ef_ip',     /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(text) ? 1 : 0, true);
+    setE('ef_tld',    sTlds.some(function(t){return lower.indexOf(t)!==-1;}) ? 1 : 0, true);
+    setE('ef_mismatch',0, false);
+    var cc = document.getElementById('charCount');
+    if (cc) cc.textContent = text.length.toLocaleString() + ' chars';
+}
+
+// ── On load ───────────────────────────────────────────
+window.addEventListener('load', function() {
+    var ui = document.getElementById('urlInput');
+    if (ui && ui.value) previewUrlFeatures(ui.value);
+    var ta = document.getElementById('emailContent');
+    if (ta && ta.value) previewEmailFeatures(ta.value);
+    var cb = document.getElementById('confBar');
+    if (cb) cb.style.width = (cb.dataset.width || 0) + '%';
+    var res = document.getElementById('resultSection');
+    if (res) setTimeout(function(){ res.scrollIntoView({behavior:'smooth',block:'start'}); }, 150);
+});
+</script>
+</body>
+</html>

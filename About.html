@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About — DeepPhish | Optimized Feature-Based Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050a0f; --surface: #0a1520; --surface2: #0f1e2e;
+            --border: #1a3a5c; --accent: #00d4ff; --accent2: #ff3c6e;
+            --accent3: #00ff88; --text: #c8d8e8; --text-dim: #5a7a94;
+            --text-bright: #e8f4ff;
+            --mono: 'Share Tech Mono', monospace;
+            --heading: 'Exo 2', sans-serif;
+            --body: 'Rajdhani', sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 16px; min-height: 100vh; }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(0,212,255,.03) 1px,transparent 1px), linear-gradient(90deg,rgba(0,212,255,.03) 1px,transparent 1px);
+            background-size: 40px 40px; z-index: 0; pointer-events: none;
+        }
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: rgba(5,10,15,.9); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem; height: 64px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .nav-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .nav-logo { width: 36px; height: 36px; border: 2px solid var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; color: var(--accent); }
+        .nav-title { font-family: var(--heading); font-weight: 800; font-size: 1.2rem; color: var(--text-bright); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-title span { color: var(--accent); }
+        .nav-links { display: flex; align-items: center; gap: 2rem; list-style: none; }
+        .nav-links a { font-family: var(--mono); font-size: 0.8rem; color: #ffffff; text-decoration: none; letter-spacing: 1px; text-transform: uppercase; transition: color 0.2s; }
+        .nav-links a:hover { color: var(--accent); }
+        .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 6px 16px; border-radius: 4px; font-family: var(--mono); font-size: 0.8rem; text-decoration: none; letter-spacing: 1px; }
+
+        main { padding-top: 64px; position: relative; z-index: 1; }
+
+        .page-header { padding: 4rem 4rem 3rem; border-bottom: 1px solid var(--border); }
+        .page-tag { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 0.75rem; }
+        .page-title { font-family: var(--heading); font-weight: 800; font-size: clamp(2rem,4vw,3.5rem); color: var(--text-bright); }
+
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+        .content-block { background: var(--surface); padding: 3rem 4rem; }
+        .content-block.full { grid-column: 1 / -1; }
+        .block-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent2); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+        .block-label::before { content: '//'; color: var(--text-dim); }
+        .block-title { font-family: var(--heading); font-weight: 700; font-size: 1.5rem; color: var(--text-bright); margin-bottom: 1rem; }
+        .block-text { color: var(--text-dim); line-height: 1.8; font-size: 1rem; }
+
+        .models-section { padding: 4rem; }
+        .section-tag { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 0.75rem; }
+        .section-title { font-family: var(--heading); font-weight: 800; font-size: 2rem; color: var(--text-bright); margin-bottom: 2.5rem; }
+
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+        .model-card { background: var(--surface); padding: 2rem 1.5rem; text-align: center; transition: background 0.3s; position: relative; overflow: hidden; }
+        .model-card:hover { background: var(--surface2); }
+        .model-card::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform 0.3s; }
+        .model-card:hover::after { transform: scaleX(1); }
+        .model-abbr { font-family: var(--mono); font-size: 1.5rem; color: var(--accent); display: block; margin-bottom: 0.5rem; }
+        .model-name { font-family: var(--heading); font-weight: 700; font-size: 0.9rem; color: var(--text-bright); margin-bottom: 0.5rem; }
+        .model-desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
+
+        .timeline-section { padding: 4rem; border-top: 1px solid var(--border); }
+        .timeline { position: relative; margin-top: 2rem; }
+        .timeline::before { content: ''; position: absolute; left: 24px; top: 0; bottom: 0; width: 1px; background: linear-gradient(to bottom, var(--accent), transparent); }
+        .timeline-item { display: flex; gap: 2rem; margin-bottom: 2rem; padding-left: 1rem; }
+        .timeline-dot { width: 16px; height: 16px; border: 2px solid var(--accent); border-radius: 50%; background: var(--bg); flex-shrink: 0; margin-top: 4px; position: relative; z-index: 1; }
+        .timeline-content { background: var(--surface); border: 1px solid var(--border); padding: 1.5rem; border-radius: 4px; flex: 1; }
+        .timeline-step { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 2px; margin-bottom: 0.5rem; }
+        .timeline-title { font-family: var(--heading); font-weight: 700; color: var(--text-bright); margin-bottom: 0.25rem; }
+        .timeline-text { color: var(--text-dim); font-size: 0.9rem; }
+
+        footer { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 2rem 4rem; display: flex; align-items: center; justify-content: space-between; }
+        .footer-text { font-family: var(--mono); font-size: 0.75rem; color: var(--text-dim); }
+        .badge-dot { width: 6px; height: 6px; background: var(--accent3); border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+        .footer-status { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--accent3); }
+    </style>
+</head>
+<body>
+    <nav>
+        <a class="nav-brand" href="{{ url_for('index') }}">
+            <div class="nav-logo">DL</div>
+            <span class="nav-title">Deep<span>Phish</span></span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="{{ url_for('index') }}">Home</a></li>
+            <li><a href="{{ url_for('about') }}">About</a></li>
+            <li><a href="{{ url_for('register') }}">Register</a></li>
+            <li><a href="{{ url_for('login') }}" class="btn-outline">Login</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="page-header">
+            <div class="page-tag">// About the Project</div>
+            <h1 class="page-title">Deep Learning-Based<br>Phishing Detection through<br>Optimized Feature Subsets</h1>
+        </div>
+
+        <div class="content-grid">
+            <div class="content-block">
+                <div class="block-label">Mission</div>
+                <div class="block-title">Why This Research Matters</div>
+                <p class="block-text">
+                    In today's interconnected digital world, phishing remains a potent and widespread cyber threat.
+                    Attackers continuously adapt their tactics, making conventional detection systems struggle to keep pace.
+                    This project was built to close that gap — using optimized feature subsets and deep learning architectures to maximize detection accuracy.
+                </p>
+            </div>
+            <div class="content-block">
+                <div class="block-label">Approach</div>
+                <div class="block-title">Hybrid Detection Framework</div>
+                <p class="block-text">
+                    We combine handcrafted feature engineering with advanced deep learning architectures.
+                    A structured dataset labeled with legitimate/phishing status trains our models to identify
+                    complex patterns with high accuracy and low false-positive rates.
+                </p>
+            </div>
+            <div class="content-block full">
+                <div class="block-label">Technical Overview</div>
+                <div class="block-title">How the Detection Engine Works</div>
+                <p class="block-text">
+                    URLs and email content are parsed into 20+ numerical features — covering structural properties,
+                    character distributions, domain reputation signals, and behavioral indicators. These features
+                    are fed into our ensemble of models. Each model votes on the final classification, and a
+                    confidence-weighted decision is returned in under 50 milliseconds. Feature selection
+                    further enhances model efficiency and interpretability, ensuring the system remains
+                    explainable alongside its performance.
+                </p>
+            </div>
+        </div>
+
+        <section class="models-section">
+            <div class="section-tag">// Deployed Models</div>
+            <div class="section-title">Feature Optimization Process</div>
+            <div class="models-grid">
+                <div class="model-card">
+                    <span class="model-abbr">TabT</span>
+                    <div class="model-name">TabTransformer</div>
+                    <p class="model-desc">Attention-based model for structured tabular feature data</p>
+                </div>
+                <div class="model-card">
+                    <span class="model-abbr">AE</span>
+                    <div class="model-name">Autoencoder</div>
+                    <p class="model-desc">Unsupervised anomaly detection via reconstruction error</p>
+                </div>
+                <div class="model-card">
+                    <span class="model-abbr">FNN</span>
+                    <div class="model-name">Feedforward Neural Net</div>
+                    <p class="model-desc">Fast, lightweight baseline model for rapid classification</p>
+                </div>
+                <div class="model-card">
+                    <span class="model-abbr">DNN</span>
+                    <div class="model-name">Deep Neural Network</div>
+                    <p class="model-desc">Deep architecture capturing complex non-linear feature interactions</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="timeline-section">
+            <div class="section-tag">// How It Works</div>
+            <div class="section-title">Detection Pipeline</div>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-step">STEP 01</div>
+                        <div class="timeline-title">Input Collection</div>
+                        <p class="timeline-text">User submits a URL or email content through the secure prediction interface.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-step">STEP 02</div>
+                        <div class="timeline-title">Feature Extraction</div>
+                        <p class="timeline-text">20+ features are parsed — URL length, IP presence, special characters, domain age, page rank, and more.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-step">STEP 03</div>
+                        <div class="timeline-title">Model Inference</div>
+                        <p class="timeline-text">Selected AI model processes the feature vector and produces a classification decision.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-step">STEP 04</div>
+                        <div class="timeline-title">Result Delivery</div>
+                        <p class="timeline-text">A clear Phishing / Legitimate verdict is returned with confidence score in under 50ms.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <span class="footer-text">© 2025 DeepPhish — Deep Learning-Based Phishing Detection through Optimized Feature Subsets</span>
+        <div class="footer-status"><span class="badge-dot"></span>All systems operational</div>
+    </footer>
+</body>
+</html>

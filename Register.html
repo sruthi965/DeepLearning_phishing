@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — DeepPhish</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050a0f; --surface: #0a1520; --surface2: #0f1e2e;
+            --border: #1a3a5c; --accent: #00d4ff; --accent2: #ff3c6e;
+            --accent3: #00ff88; --text: #c8d8e8; --text-dim: #5a7a94;
+            --text-bright: #e8f4ff;
+            --mono: 'Share Tech Mono', monospace;
+            --heading: 'Exo 2', sans-serif;
+            --body: 'Rajdhani', sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg); color: var(--text); font-family: var(--body);
+            min-height: 100vh; display: flex; flex-direction: column;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(0,212,255,.03) 1px,transparent 1px), linear-gradient(90deg,rgba(0,212,255,.03) 1px,transparent 1px);
+            background-size: 40px 40px; z-index: 0; pointer-events: none;
+        }
+        body::after {
+            content: ''; position: fixed; top: -20%; right: -10%; width: 50%; height: 50%;
+            background: radial-gradient(ellipse, rgba(255,60,110,.06) 0%, transparent 70%);
+            z-index: 0; pointer-events: none;
+        }
+        nav {
+            position: relative; z-index: 100;
+            background: rgba(5,10,15,.9); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem; height: 64px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .nav-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .nav-logo { width: 36px; height: 36px; border: 2px solid var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; color: var(--accent); }
+        .nav-title { font-family: var(--heading); font-weight: 800; font-size: 1.2rem; color: var(--text-bright); letter-spacing: 2px; text-transform: uppercase; }
+        .nav-title span { color: var(--accent); }
+        .nav-links { display: flex; align-items: center; gap: 2rem; list-style: none; }
+        .nav-links a { font-family: var(--mono); font-size: 0.8rem; color: #ffffff; text-decoration: none; letter-spacing: 1px; text-transform: uppercase; transition: color .2s; }
+        .nav-links a:hover { color: var(--accent); }
+        .btn-nav { background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 6px 16px; border-radius: 4px; font-family: var(--mono); font-size: 0.8rem; text-decoration: none; }
+
+        .auth-wrapper {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 3rem 2rem; position: relative; z-index: 1;
+        }
+
+        .auth-card { width: 100%; max-width: 520px; }
+
+        .auth-header { margin-bottom: 2.5rem; }
+        .auth-tag { font-family: var(--mono); font-size: 0.7rem; color: var(--accent3); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 0.75rem; }
+        .auth-title { font-family: var(--heading); font-weight: 800; font-size: 2.5rem; color: var(--text-bright); margin-bottom: 0.5rem; }
+        .auth-subtitle { color: var(--text-dim); font-size: 0.95rem; }
+
+        .form-box {
+            background: var(--surface); border: 1px solid var(--border);
+            padding: 2.5rem; position: relative;
+        }
+        .form-box::before { content:''; position:absolute; top:-1px; left:-1px; width:20px; height:20px; border-top: 2px solid var(--accent3); border-left: 2px solid var(--accent3); }
+        .form-box::after { content:''; position:absolute; bottom:-1px; right:-1px; width:20px; height:20px; border-bottom: 2px solid var(--accent3); border-right: 2px solid var(--accent3); }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 1.5rem; }
+        .form-group { margin-bottom: 0; }
+        .form-group.full { grid-column: 1 / -1; }
+
+        .form-label {
+            display: block; font-family: var(--mono); font-size: 0.7rem;
+            color: #ffffff; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.5rem;
+        }
+
+        .form-input {
+            width: 100%; background: rgba(0,212,255,.04); border: 1px solid var(--border);
+            color: var(--text-bright); font-family: var(--mono); font-size: 0.9rem;
+            padding: 12px 16px; outline: none; transition: border-color .2s, box-shadow .2s; border-radius: 2px;
+        }
+        .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0,212,255,.3), 0 0 20px rgba(0,212,255,.1); }
+        .form-input::placeholder { color: var(--text-dim); }
+
+        /* Password strength indicator */
+        .strength-bar { height: 3px; background: var(--border); margin-top: 8px; border-radius: 2px; overflow: hidden; }
+        .strength-fill { height: 100%; width: 0; transition: width .3s, background .3s; border-radius: 2px; }
+
+        .btn-submit {
+            width: 100%; background: var(--accent3); color: #000;
+            font-family: var(--mono); font-size: 0.9rem; font-weight: 700;
+            letter-spacing: 2px; text-transform: uppercase;
+            padding: 14px; border: none; cursor: pointer;
+            transition: all .2s; margin-top: 1.5rem;
+        }
+        .btn-submit:hover { background: #fff; box-shadow: 0 0 30px rgba(0,255,136,.4); }
+
+        .form-footer { margin-top: 1.5rem; text-align: center; font-family: var(--mono); font-size: 0.8rem; color: var(--text-dim); }
+        .form-footer a { color: var(--accent); text-decoration: none; }
+        .form-footer a:hover { text-decoration: underline; }
+
+        .flash-msg { margin-top: 1rem; padding: 12px 16px; font-family: var(--mono); font-size: 0.8rem; border-radius: 2px; text-align: center; }
+        .flash-success { background: rgba(0,255,136,.1); border: 1px solid rgba(0,255,136,.3); color: var(--accent3); }
+        .flash-error { background: rgba(255,60,110,.1); border: 1px solid rgba(255,60,110,.3); color: var(--accent2); }
+
+        .cursor { display: inline-block; width: 3px; height: 1em; background: var(--accent3); margin-left: 4px; vertical-align: middle; animation: blink 1s step-end infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+        footer { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 1.5rem 2rem; display: flex; align-items: center; justify-content: center; }
+        .footer-text { font-family: var(--mono); font-size: 0.75rem; color: var(--text-dim); }
+    </style>
+</head>
+<body>
+    <nav>
+        <a class="nav-brand" href="{{ url_for('index') }}">
+            <div class="nav-logo">DL</div>
+            <span class="nav-title">Deep<span>Phish</span></span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="{{ url_for('index') }}">Home</a></li>
+            <li><a href="{{ url_for('about') }}">About</a></li>
+            <li><a href="{{ url_for('login') }}" class="btn-nav">Login</a></li>
+        </ul>
+    </nav>
+
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-tag">// New Account</div>
+                <h1 class="auth-title">Register<span class="cursor"></span></h1>
+                <p class="auth-subtitle">Create your DeepPhish security account</p>
+            </div>
+
+            <div class="form-box">
+                <form method="POST">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="username">Username</label>
+                            <input class="form-input" type="text" id="username" name="username" placeholder="choose username" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="phone">Contact Number</label>
+                            <input class="form-input" type="tel" id="phone" name="phone" placeholder="+91 00000 00000" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="password">Password</label>
+                            <input class="form-input" type="password" id="password" name="password" placeholder="••••••••" required oninput="checkStrength(this.value)">
+                            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="c_password">Confirm Password</label>
+                            <input class="form-input" type="password" id="c_password" name="c_password" placeholder="••••••••" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-submit">Create Account →</button>
+                </form>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-msg {{ 'flash-success' if category == 'success' else 'flash-error' }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="form-footer">
+                Already have an account? <a href="{{ url_for('login') }}">Login here</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <span class="footer-text">© 2025 DeepPhish — All connections encrypted</span>
+    </footer>
+
+    <script>
+        function checkStrength(val) {
+            const fill = document.getElementById('strengthFill');
+            let score = 0;
+            if (val.length >= 8) score++;
+            if (/[A-Z]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+            const colors = ['#ff3c6e','#ff8c00','#ffd700','#00ff88'];
+            const widths = ['25%','50%','75%','100%'];
+            fill.style.width = val.length ? widths[score-1] || '10%' : '0';
+            fill.style.background = val.length ? colors[score-1] || '#ff3c6e' : '';
+        }
+    </script>
+</body>
+</html>
